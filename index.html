@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AC Through Winter</title>
+<style>
+  :root{--navy:#17324d;--teal:#168b83;--cream:#F7F4EE;--ink:#203040}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,Tahoma,Arial,sans-serif;max-width:680px;margin:0 auto;padding:32px 20px 60px;line-height:1.8;color:var(--ink);background:#fff}
+  header{background:linear-gradient(125deg,#17324d,#176d70);color:#fff;padding:22px 24px;border-radius:16px;margin-bottom:24px}
+  header h1{margin:0;font-size:24px}
+  header p{margin:6px 0 0;opacity:.85;font-size:13px}
+  #lang{float:right;padding:7px 16px;border-radius:20px;border:0;background:#fff;color:var(--navy);font-weight:700;cursor:pointer}
+  label{display:block;font-weight:700;font-size:14px;margin:18px 0 6px}
+  input[type=date]{width:100%;padding:12px;border:1px solid #dce6e9;border-radius:10px;font:inherit}
+  #out{margin-top:22px;padding:18px;background:var(--cream);border-radius:14px;min-height:60px}
+  #warn{margin-top:14px;padding:14px;background:#fff4df;border:1px solid #f0dfb8;border-radius:12px;font-size:14px;display:none}
+  footer{margin-top:36px;font-size:12px;color:#667786;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <button id="lang" type="button">العربية</button>
+  <h1 id="title">AC Through Winter</h1>
+  <p id="tag">A 21-day cycle guide for the cold months</p>
+</header>
+
+<main>
+  <label id="ask" for="start">When did your current cycle start?</label>
+  <input type="date" id="start">
+  <div id="out"></div>
+  <div id="warn"></div>
+
+  <footer id="foot">
+    For education only. Not medical advice. Your care team makes treatment decisions.
+  </footer>
+</main>
+
+<script>
+const T = {
+  en: {
+    btn:"العربية", title:"AC Through Winter",
+    tag:"A 21-day cycle guide for the cold months",
+    ask:"When did your current cycle start?",
+    empty:"Pick the first day of your current cycle.",
+    future:"That date is in the future.",
+    day:"You are on day ",
+    of:" of 21.",
+    phase:{
+      early:"The days right after treatment. Keep fluids up, and warm drinks count.",
+      nadir:"This is your low-immunity week. Avoid crowded indoor places, and take any fever seriously.",
+      recover:"Your counts are recovering. Hair loss usually shows up around now, so keep your scalp warm.",
+      next:"Approaching your next cycle."
+    },
+    warn:"Call your care team straight away if your temperature reaches 37.5°C, or drops below 36°C. Do not wait to see if it passes.",
+    foot:"For education only. Not medical advice. Your care team makes treatment decisions."
+  },
+  ar: {
+    btn:"English", title:"AC في الشتاء",
+    tag:"دليل ٢١ يوم للدورة في الشهور الباردة",
+    ask:"إمتى بدأ اليوم الأول في دورتك الحالية؟",
+    empty:"اختاري أول يوم في الدورة الحالية.",
+    future:"التاريخ ده لسه في المستقبل.",
+    day:"إنتي في اليوم ",
+    of:" من ٢١.",
+    phase:{
+      early:"دي أيام ما بعد الجرعة. اكثري من السوائل، والسوائل الدافية محسوبة.",
+      nadir:"ده أسبوع نقص المناعة. ابعدي عن الأماكن المقفولة والزحمة، وخدي أي حرارة بجدية.",
+      recover:"المناعة بتبدأ ترجع. تساقط الشعر بيبان حوالي الوقت ده، فخلي راسك دافية.",
+      next:"قربتي من الدورة الجاية."
+    },
+    warn:"اتصلي بفريقك الطبي فوراً لو حرارتك وصلت ٣٧.٥، أو نزلت تحت ٣٦. متستنيش تشوفي هتعدي ولا لأ.",
+    foot:"ده محتوى تعليمي بس، ومش نصيحة طبية. فريقك الطبي هو اللي بياخد قرارات العلاج."
+  }
+};
+let L = 'en';
+const $ = id => document.getElementById(id);
+
+function phaseFor(day){
+  if (day <= 3) return 'early';
+  if (day <= 12) return 'nadir';
+  if (day <= 17) return 'recover';
+  return 'next';
+}
+
+function render(){
+  const t = T[L];
+  document.documentElement.lang = L;
+  document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
+  $('title').textContent = t.title;
+  $('tag').textContent = t.tag;
+  $('ask').textContent = t.ask;
+  $('lang').textContent = t.btn;
+  $('foot').textContent = t.foot;
+  $('warn').textContent = t.warn;
+  if (!$('out').dataset.day) $('out').textContent = t.empty;
+  else update($('start').value);
+}
+
+function update(v){
+  const t = T[L];
+  if (!v) { $('out').textContent = t.empty; delete $('out').dataset.day; $('warn').style.display='none'; return; }
+  const s = new Date(v + 'T00:00:00');
+  const d = Math.floor((Date.now() - s.getTime()) / 86400000);
+  if (d < 0) { $('out').textContent = t.future; delete $('out').dataset.day; $('warn').style.display='none'; return; }
+  const day = (d % 21) + 1;
+  const ph = phaseFor(day);
+  $('out').dataset.day = day;
+  $('out').textContent = t.day + day + t.of + ' ' + t.phase[ph];
+  $('warn').style.display = (ph === 'nadir') ? 'block' : 'none';
+}
+
+$('lang').onclick = () => { L = L === 'en' ? 'ar' : 'en'; render(); };
+$('start').onchange = e => update(e.target.value);
+render();
+</script>
+</body>
+</html>
